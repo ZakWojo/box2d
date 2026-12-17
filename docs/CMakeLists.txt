@@ -62,19 +62,11 @@ doxygen_add_docs(doc
                 "foundation.md"
                 "collision.md"
                 "simulation.md"
-                "world.md"
-                "body.md"
-                "shape.md"
-                "contact.md"
-                "joint.md"
-                "events.md"
-                "query.md"
-                "character.md"
-                "large_worlds.md"
+                "loose_ends.md"
                 "recording.md"
-                "snapshot.md"
-                "best_practices.md"
-                "known_limitations.md"
+                "large_worlds.md"
+                "character.md"
+                "reading.md"
                 "questions.md"
                 "release_notes_v320.md"
                 ALL
@@ -85,6 +77,4 @@ doxygen_add_docs(doc
 add_custom_command(TARGET doc POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -DNAVTREE=${CMAKE_CURRENT_BINARY_DIR}/html/navtree.js
                         -P ${CMAKE_CURRENT_SOURCE_DIR}/instant_scroll.cmake
-                COMMAND ${CMAKE_COMMAND} -DSEARCHJS=${CMAKE_CURRENT_BINARY_DIR}/html/search/search.js
-                        -P ${CMAKE_CURRENT_SOURCE_DIR}/search_init.cmake
                 VERBATIM)

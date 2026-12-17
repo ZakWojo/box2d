@@ -35,7 +35,6 @@ extern int DistanceTest( void );
 extern int DynamicTreeTest( void );
 extern int IdTest( void );
 extern int InvalidInputTest( void );
-extern int JointTest( void );
 extern int LargeWorldTest( void );
 extern int MathTest( void );
 extern int MoverTest( void );
@@ -50,7 +49,6 @@ extern int RestitutionTest( void );
 extern int ShapeTest( void );
 extern int SnapshotTest( void );
 extern int SortTest( void );
-extern int StepTest( void );
 extern int TableTest( void );
 extern int ThreadTest( void );
 extern int WorldTest( void );
@@ -116,7 +114,6 @@ int main( int argc, char** argv )
 	MAYBE_RUN_TEST( DynamicTreeTest );
 	MAYBE_RUN_TEST( IdTest );
 	MAYBE_RUN_TEST( InvalidInputTest );
-	MAYBE_RUN_TEST( JointTest );
 	MAYBE_RUN_TEST( LargeWorldTest );
 	MAYBE_RUN_TEST( MathTest );
 	MAYBE_RUN_TEST( MoverTest );
@@ -131,7 +128,6 @@ int main( int argc, char** argv )
 	MAYBE_RUN_TEST( ShapeTest );
 	MAYBE_RUN_TEST( SnapshotTest );
 	MAYBE_RUN_TEST( SortTest );
-	MAYBE_RUN_TEST( StepTest );
 	MAYBE_RUN_TEST( ThreadTest );
 	MAYBE_RUN_TEST( WorldTest );
 

@@ -98,10 +98,7 @@
 	do                                                                                                                           \
 	{                                                                                                                            \
 		b2Array_Reserve( a, n );                                                                                                 \
-		if ( ( n ) > 0 )                                                                                                         \
-		{                                                                                                                        \
-			memset( ( a ).data, 0, ( n ) * sizeof( *( a ).data ) );                                                             \
-		}                                                                                                                        \
+		memset( ( a ).data, 0, ( n ) * sizeof( *( a ).data ) );                                                                  \
 		( a ).count = ( n );                                                                                                     \
 	}                                                                                                                            \
 	while ( 0 )

@@ -165,9 +165,9 @@
     <ClInclude Include="src\id_pool.h" />
     <ClInclude Include="src\island.h" />
     <ClInclude Include="src\joint.h" />
-    <ClInclude Include="src\parallel_for.h" />
     <ClInclude Include="src\physics_world.h" />
     <ClInclude Include="src\platform.h" />
+    <ClInclude Include="src\qsort.h" />
     <ClInclude Include="src\recording.h" />
     <ClInclude Include="src\replay.h" />
     <ClInclude Include="src\scheduler.h" />
@@ -178,6 +178,8 @@
     <ClInclude Include="src\solver.h" />
     <ClInclude Include="src\solver_set.h" />
     <ClInclude Include="src\table.h" />
+    <ClInclude Include="src\task.h" />
+    <ClInclude Include="src\verstable.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\aabb.c" />
@@ -185,6 +187,7 @@
     <ClCompile Include="src\bitset.c" />
     <ClCompile Include="src\body.c" />
     <ClCompile Include="src\broad_phase.c" />
+    <ClCompile Include="src\chain_builder.c" />
     <ClCompile Include="src\constraint_graph.c" />
     <ClCompile Include="src\contact.c" />
     <ClCompile Include="src\contact_solver.c" />
@@ -201,10 +204,10 @@
     <ClCompile Include="src\joint.c" />
     <ClCompile Include="src\manifold.c" />
     <ClCompile Include="src\math_functions.c" />
+    <ClCompile Include="src\motion_lock_joint.c" />
     <ClCompile Include="src\motor_joint.c" />
     <ClCompile Include="src\mover.c" />
     <ClCompile Include="src\mover_joint.c" />
-    <ClCompile Include="src\parallel_for.c" />
     <ClCompile Include="src\physics_world.c" />
     <ClCompile Include="src\pogo_joint.c" />
     <ClCompile Include="src\prismatic_joint.c" />
@@ -219,6 +222,7 @@
     <ClCompile Include="src\solver.c" />
     <ClCompile Include="src\solver_set.c" />
     <ClCompile Include="src\table.c" />
+    <ClCompile Include="src\task.c" />
     <ClCompile Include="src\timer.c" />
     <ClCompile Include="src\types.c" />
     <ClCompile Include="src\weld_joint.c" />

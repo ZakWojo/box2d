@@ -81,13 +81,13 @@
     <ClInclude Include="src\joint.h">
       <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="src\parallel_for.h">
-      <Filter>src</Filter>
-    </ClInclude>
     <ClInclude Include="src\physics_world.h">
       <Filter>src</Filter>
     </ClInclude>
     <ClInclude Include="src\platform.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\qsort.h">
       <Filter>src</Filter>
     </ClInclude>
     <ClInclude Include="src\recording.h">
@@ -120,6 +120,12 @@
     <ClInclude Include="src\table.h">
       <Filter>src</Filter>
     </ClInclude>
+    <ClInclude Include="src\task.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\verstable.h">
+      <Filter>src</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\aabb.c">
@@ -135,6 +141,9 @@
       <Filter>src</Filter>
     </ClCompile>
     <ClCompile Include="src\broad_phase.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\chain_builder.c">
       <Filter>src</Filter>
     </ClCompile>
     <ClCompile Include="src\constraint_graph.c">
@@ -185,6 +194,9 @@
     <ClCompile Include="src\math_functions.c">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="src\motion_lock_joint.c">
+      <Filter>src</Filter>
+    </ClCompile>
     <ClCompile Include="src\motor_joint.c">
       <Filter>src</Filter>
     </ClCompile>
@@ -192,9 +204,6 @@
       <Filter>src</Filter>
     </ClCompile>
     <ClCompile Include="src\mover_joint.c">
-      <Filter>src</Filter>
-    </ClCompile>
-    <ClCompile Include="src\parallel_for.c">
       <Filter>src</Filter>
     </ClCompile>
     <ClCompile Include="src\physics_world.c">
@@ -237,6 +246,9 @@
       <Filter>src</Filter>
     </ClCompile>
     <ClCompile Include="src\table.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\task.c">
       <Filter>src</Filter>
     </ClCompile>
     <ClCompile Include="src\timer.c">

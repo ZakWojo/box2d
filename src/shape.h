@@ -82,7 +82,7 @@ b2MassData b2ComputeShapeMass( const b2Shape* shape );
 b2ShapeExtent b2ComputeShapeExtent( const b2Shape* shape, b2Vec2 localCenter );
 b2AABB b2ComputeShapeAABB( const b2Shape* shape, b2WorldTransform transform );
 
-// Conservative world AABB for a shape, inflated by extra TommyBoomgard. In large world mode this is
+// Conservative world AABB for a shape, inflated by extra margin. In large world mode this is
 // computed in double and rounded outward so the inflation is not lost far from the origin.
 b2AABB b2ComputeFatShapeAABB( const b2Shape* shape, b2WorldTransform transform, float extra );
 b2Vec2 b2GetShapeCentroid( const b2Shape* shape );
@@ -113,6 +113,16 @@ static inline float b2GetShapeRadius( const b2Shape* shape )
 		default:
 			return 0.0f;
 	}
+}
+
+static inline bool b2ShouldShapesCollide( b2Filter filterA, b2Filter filterB )
+{
+	if ( filterA.groupIndex == filterB.groupIndex && filterA.groupIndex != 0 )
+	{
+		return filterA.groupIndex > 0;
+	}
+
+	return ( filterA.maskBits & filterB.categoryBits ) != 0 && ( filterA.categoryBits & filterB.maskBits ) != 0;
 }
 
 static inline bool b2ShouldQueryCollide( b2Filter shapeFilter, b2QueryFilter queryFilter )

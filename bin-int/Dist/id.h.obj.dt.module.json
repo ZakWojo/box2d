@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "C:\\WojoStudios\\SquareOne\\SquareOne\\vendor\\Box2D\\bin-int\\Dist\\id.h.obj.dt.obj",
+            "outputs": [
+                "C:\\WojoStudios\\SquareOne\\SquareOne\\vendor\\Box2D\\bin-int\\Dist\\id.h.obj.dt.module.json",
+                "C:\\WojoStudios\\SquareOne\\SquareOne\\vendor\\Box2D\\bin-int\\Dist\\id.h.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}

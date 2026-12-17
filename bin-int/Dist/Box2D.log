@@ -1,1 +1,4 @@
-﻿  Box2D.vcxproj -> C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin\Dist\Box2D.lib
+﻿  chain_builder.c
+  motion_lock_joint.c
+  task.c
+  Box2D.vcxproj -> C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin\Dist\Box2D.lib

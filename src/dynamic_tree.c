@@ -1002,7 +1002,7 @@ b2TreeStats b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb
 	return result;
 }
 
-// A lot of optimization work went into this. It beats the slab test by a significant TommyBoomgard.
+// A lot of optimization work went into this. It beats the slab test by a significant margin.
 // It is faster than having category bits in the nodes because of the cache line friendly node
 // size (64 bytes).
 b2TreeStats b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInput* input, uint64_t maskBits,

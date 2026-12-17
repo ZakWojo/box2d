@@ -400,7 +400,7 @@ b2MassData b2ComputePolygonMass( const b2Polygon* shape, float density )
 }
 
 // AABBs are built in double and narrowed to float once. In large world mode the narrowing rounds
-// outward so the box always contains the shape, and the inflation (speculative TommyBoomgard) folds into
+// outward so the box always contains the shape, and the inflation (speculative margin) folds into
 // the double step, otherwise it vanishes into a float ULP far from the origin. In float mode the
 // rounding helpers are plain casts.
 

@@ -68,14 +68,14 @@
 
 /// This is used to fatten AABBs in the dynamic tree. This allows proxies to move by a small amount
 /// without triggering a tree adjustment. This is in meters. Normally this is 5cm. This has been
-/// tuned on benchmarks and I found that keeping the TommyBoomgard small improves performance by reducing
+/// tuned on benchmarks and I found that keeping the margin small improves performance by reducing
 /// the number of contacts. I used to keep this larger in the past to avoid tree insert and remove
 /// churn. But the broad-phase no longer works that way and now uses a two-phase refit and rebuild
 /// setup similar to Jolt.
 /// @warning modifying this can have a significant impact on performance
 #define B2_MAX_AABB_MARGIN ( 0.05f * b2_lengthUnitsPerMeter )
 
-/// For small objects the TommyBoomgard is limited to this fraction times the maximum extent
+/// For small objects the margin is limited to this fraction times the maximum extent
 #define B2_AABB_MARGIN_FRACTION 0.125f
 
 /// The time that a body must be still before it will go to sleep. In seconds.

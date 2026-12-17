@@ -3,6 +3,7 @@ C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\arena_allocator.c;C:\WojoStu
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\bitset.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\bitset.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\body.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\body.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\broad_phase.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\broad_phase.obj
+C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\chain_builder.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\chain_builder.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\constraint_graph.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\constraint_graph.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\contact.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\contact.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\contact_solver.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\contact_solver.obj
@@ -19,10 +20,10 @@ C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\island.c;C:\WojoStudios\Squa
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\joint.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\joint.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\manifold.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\manifold.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\math_functions.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\math_functions.obj
+C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\motion_lock_joint.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\motion_lock_joint.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\motor_joint.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\motor_joint.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\mover.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\mover.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\mover_joint.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\mover_joint.obj
-C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\parallel_for.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\parallel_for.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\physics_world.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\physics_world.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\pogo_joint.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\pogo_joint.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\prismatic_joint.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\prismatic_joint.obj
@@ -37,6 +38,7 @@ C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\snapshot.c;C:\WojoStudios\Sq
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\solver.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\solver.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\solver_set.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\solver_set.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\table.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\table.obj
+C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\task.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\task.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\timer.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\timer.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\types.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\types.obj
 C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\src\weld_joint.c;C:\WojoStudios\SquareOne\SquareOne\vendor\Box2D\bin-int\Dist\weld_joint.obj
