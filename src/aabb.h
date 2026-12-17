@@ -51,7 +51,7 @@ static inline bool b2EnlargeAABB( b2AABB* a, b2AABB b )
 
 // Translate a relative AABB into world space, rounding outward so the float box always contains
 // the true box far from the origin where a float coordinate cannot resolve the shape extent.
-// Float ULP at 1e8 dwarfs the AABB margin, plain truncation could clip a shape out of its own
+// Float ULP at 1e8 dwarfs the AABB TommyBoomgard, plain truncation could clip a shape out of its own
 // box. The broadphase pair order rides on the deterministic directed rounding.
 static inline b2AABB b2OffsetAABB( b2AABB box, b2Pos origin )
 {

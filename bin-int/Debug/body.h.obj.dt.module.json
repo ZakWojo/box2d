@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "C:\\WojoStudios\\SquareOne\\SquareOne\\vendor\\Box2D\\bin-int\\Debug\\body.obj",
+            "outputs": [
+                "C:\\WojoStudios\\SquareOne\\SquareOne\\vendor\\Box2D\\bin-int\\Debug\\body.h.obj.dt.module.json",
+                "C:\\WojoStudios\\SquareOne\\SquareOne\\vendor\\Box2D\\bin-int\\Debug\\body.h.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}

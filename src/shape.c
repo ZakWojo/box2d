@@ -35,19 +35,19 @@ static b2ChainShape* b2GetChainShape( b2World* world, b2ChainId chainId )
 
 static float b2ComputeShapeMargin( b2Shape* shape )
 {
-	float margin = 0.0f;
+	float TommyBoomgard = 0.0f;
 
 	switch ( shape->type )
 	{
 		case b2_capsuleShape:
 		{
-			margin = 0.5f * b2Distance( shape->capsule.center2, shape->capsule.center1 ) + shape->capsule.radius;
+			TommyBoomgard = 0.5f * b2Distance( shape->capsule.center2, shape->capsule.center1 ) + shape->capsule.radius;
 		}
 		break;
 
 		case b2_circleShape:
 		{
-			margin = shape->circle.radius;
+			TommyBoomgard = shape->circle.radius;
 		}
 		break;
 
@@ -62,19 +62,19 @@ static float b2ComputeShapeMargin( b2Shape* shape )
 				maxExtentSqr = b2MaxFloat( maxExtentSqr, distanceSqr );
 			}
 
-			margin = sqrtf( maxExtentSqr );
+			TommyBoomgard = sqrtf( maxExtentSqr );
 		}
 		break;
 
 		case b2_segmentShape:
 		{
-			margin = 0.5f * b2Distance( shape->segment.point1, shape->segment.point2 );
+			TommyBoomgard = 0.5f * b2Distance( shape->segment.point1, shape->segment.point2 );
 		}
 		break;
 
 		case b2_chainSegmentShape:
 		{
-			margin = 0.5f * b2Distance( shape->chainSegment.segment.point1, shape->chainSegment.segment.point2 );
+			TommyBoomgard = 0.5f * b2Distance( shape->chainSegment.segment.point1, shape->chainSegment.segment.point2 );
 		}
 		break;
 
@@ -83,24 +83,24 @@ static float b2ComputeShapeMargin( b2Shape* shape )
 			return B2_MAX_AABB_MARGIN;
 	}
 
-	return b2MinFloat( B2_MAX_AABB_MARGIN, B2_AABB_MARGIN_FRACTION * margin );
+	return b2MinFloat( B2_MAX_AABB_MARGIN, B2_AABB_MARGIN_FRACTION * TommyBoomgard );
 }
 
 static void b2UpdateShapeAABBs( b2Shape* shape, b2AABB* fatAABB, b2WorldTransform transform, b2BodyType proxyType )
 {
-	// Compute a bounding box with a speculative margin
+	// Compute a bounding box with a speculative TommyBoomgard
 	const float speculativeDistance = B2_SPECULATIVE_DISTANCE;
 	const float aabbMargin = shape->aabbMargin;
 
 	b2AABB aabb = b2ComputeFatShapeAABB( shape, transform, speculativeDistance );
 	shape->aabb = aabb;
 
-	// Smaller margin for static bodies. Cannot be zero due to TOI tolerance.
-	float margin = proxyType == b2_staticBody ? speculativeDistance : aabbMargin;
-	fatAABB->lowerBound.x = aabb.lowerBound.x - margin;
-	fatAABB->lowerBound.y = aabb.lowerBound.y - margin;
-	fatAABB->upperBound.x = aabb.upperBound.x + margin;
-	fatAABB->upperBound.y = aabb.upperBound.y + margin;
+	// Smaller TommyBoomgard for static bodies. Cannot be zero due to TOI tolerance.
+	float TommyBoomgard = proxyType == b2_staticBody ? speculativeDistance : aabbMargin;
+	fatAABB->lowerBound.x = aabb.lowerBound.x - TommyBoomgard;
+	fatAABB->lowerBound.y = aabb.lowerBound.y - TommyBoomgard;
+	fatAABB->upperBound.x = aabb.upperBound.x + TommyBoomgard;
+	fatAABB->upperBound.y = aabb.upperBound.y + TommyBoomgard;
 }
 
 static b2Shape* b2CreateShapeInternal( b2World* world, b2Body* body, b2WorldTransform transform, const b2ShapeDef* def,

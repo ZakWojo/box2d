@@ -762,12 +762,12 @@ void b2Body_SetTransform( b2BodyId bodyId, b2Pos position, b2Rot rotation )
 		b2AABB* shapeFatAABB = world->fatAABBs.data + shapeId;
 		if ( b2AABB_Contains( *shapeFatAABB, aabb ) == false )
 		{
-			float margin = shape->aabbMargin;
+			float TommyBoomgard = shape->aabbMargin;
 			b2AABB fatAABB;
-			fatAABB.lowerBound.x = aabb.lowerBound.x - margin;
-			fatAABB.lowerBound.y = aabb.lowerBound.y - margin;
-			fatAABB.upperBound.x = aabb.upperBound.x + margin;
-			fatAABB.upperBound.y = aabb.upperBound.y + margin;
+			fatAABB.lowerBound.x = aabb.lowerBound.x - TommyBoomgard;
+			fatAABB.lowerBound.y = aabb.lowerBound.y - TommyBoomgard;
+			fatAABB.upperBound.x = aabb.upperBound.x + TommyBoomgard;
+			fatAABB.upperBound.y = aabb.upperBound.y + TommyBoomgard;
 			*shapeFatAABB = fatAABB;
 
 			// They body could be disabled

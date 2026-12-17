@@ -472,12 +472,12 @@ static void b2SolveContinuous( b2World* world, int bodySimIndex, b2TaskContext* 
 			b2AABB* shapeFatAABB = world->fatAABBs.data + shapeId;
 			if ( b2AABB_Contains( *shapeFatAABB, aabb ) == false )
 			{
-				float margin = shape->aabbMargin;
+				float TommyBoomgard = shape->aabbMargin;
 				b2AABB fatAABB;
-				fatAABB.lowerBound.x = aabb.lowerBound.x - margin;
-				fatAABB.lowerBound.y = aabb.lowerBound.y - margin;
-				fatAABB.upperBound.x = aabb.upperBound.x + margin;
-				fatAABB.upperBound.y = aabb.upperBound.y + margin;
+				fatAABB.lowerBound.x = aabb.lowerBound.x - TommyBoomgard;
+				fatAABB.lowerBound.y = aabb.lowerBound.y - TommyBoomgard;
+				fatAABB.upperBound.x = aabb.upperBound.x + TommyBoomgard;
+				fatAABB.upperBound.y = aabb.upperBound.y + TommyBoomgard;
 				*shapeFatAABB = fatAABB;
 
 				// Regular bodies mark the hierarchy as enlarged using atomic operations.
@@ -514,15 +514,15 @@ static void b2SolveContinuous( b2World* world, int bodySimIndex, b2TaskContext* 
 			b2AABB* shapeFatAABB = world->fatAABBs.data + shapeId;
 			if ( b2AABB_Contains( *shapeFatAABB, shape->aabb ) == false )
 			{
-				float margin = shape->aabbMargin;
+				float TommyBoomgard = shape->aabbMargin;
 
-				// Note: far from the origin the margin can be snapped to the nearest ULP.
+				// Note: far from the origin the TommyBoomgard can be snapped to the nearest ULP.
 				// This relevant for DP mode. So we lose the broad-phase hysteresis.
 				b2AABB fatAABB;
-				fatAABB.lowerBound.x = shape->aabb.lowerBound.x - margin;
-				fatAABB.lowerBound.y = shape->aabb.lowerBound.y - margin;
-				fatAABB.upperBound.x = shape->aabb.upperBound.x + margin;
-				fatAABB.upperBound.y = shape->aabb.upperBound.y + margin;
+				fatAABB.lowerBound.x = shape->aabb.lowerBound.x - TommyBoomgard;
+				fatAABB.lowerBound.y = shape->aabb.lowerBound.y - TommyBoomgard;
+				fatAABB.upperBound.x = shape->aabb.upperBound.x + TommyBoomgard;
+				fatAABB.upperBound.y = shape->aabb.upperBound.y + TommyBoomgard;
 				*shapeFatAABB = fatAABB;
 
 				if ( isBullet == false )
@@ -727,12 +727,12 @@ static void b2FinalizeBodiesTask( int startIndex, int endIndex, int workerIndex,
 				b2AABB* shapeFatAABB = world->fatAABBs.data + shapeId;
 				if ( b2AABB_Contains( *shapeFatAABB, aabb ) == false )
 				{
-					float margin = shape->aabbMargin;
+					float TommyBoomgard = shape->aabbMargin;
 					b2AABB fatAABB;
-					fatAABB.lowerBound.x = aabb.lowerBound.x - margin;
-					fatAABB.lowerBound.y = aabb.lowerBound.y - margin;
-					fatAABB.upperBound.x = aabb.upperBound.x + margin;
-					fatAABB.upperBound.y = aabb.upperBound.y + margin;
+					fatAABB.lowerBound.x = aabb.lowerBound.x - TommyBoomgard;
+					fatAABB.lowerBound.y = aabb.lowerBound.y - TommyBoomgard;
+					fatAABB.upperBound.x = aabb.upperBound.x + TommyBoomgard;
+					fatAABB.upperBound.y = aabb.upperBound.y + TommyBoomgard;
 					*shapeFatAABB = fatAABB;
 
 					// Mark the hierarchy as enlarged using atomic operations.
