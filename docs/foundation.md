@@ -1,4 +1,4 @@
-# Foundations
+# Foundations {#foundation}
 
 Box2D provides base functionality for hooks and vector math. The C interface allows most of the
 runtime data and types to be defined internally in the `src` folder.
@@ -55,13 +55,13 @@ The version is also available at compile time from these macros:
 #define B2_VERSION_MAJOR 3
 
 // API changes and features.
-#define B2_VERSION_MINOR 2
+#define B2_VERSION_MINOR 3
 
 // Bug fixes. No API changes.
 #define B2_VERSION_REVISION 0
 ```
 
-## Compile time configuration
+## Configuration
 
 Box2D can be configured in CMake and all the settings are shown using cmake-gui. If you vendor Box2D
 you can edit `box2d/config.h` to define compile time options. For example, you can enable double
@@ -139,7 +139,56 @@ def.userTaskContext = myTaskContext;
 The worker count is a target. If your threads are busy, Box2D can still finish its work with a
 single thread.
 
-### Threading considerations
+The finish callback is optional. Without it `b2World_Step()` waits on an internal semaphore that
+the last task of each phase signals. This suits task systems that can launch work but cannot wait
+on a single task.
+
+### Stepping without blocking
+
+`b2World_Step()` holds the calling thread until the step is done. Some task systems cannot allow
+this, for example a phased or wavefront scheduler where a thread that joins a parallel job cannot
+leave it. For these you can drive the step yourself with `b2World_BeginStep()` and
+`b2World_ContinueStep()`. Each call runs the serial work between two phases and returns the next
+batch of tasks. An empty batch means the step is complete.
+
+```c
+b2TaskBatch batch = b2World_BeginStep( worldId, timeStep, subStepCount );
+while ( batch.count > 0 )
+{
+    // Run every task in the batch on any threads, in any order, then wait for them.
+    // MyRunTasks is a function you implement.
+    MyRunTasks( batch.tasks, batch.count );
+
+    batch = b2World_ContinueStep( worldId );
+}
+```
+
+No callbacks are needed and the built-in scheduler is never created. The worker count still sets
+the most tasks in a batch, `workerCount + 2`, and the size of the per-worker data. Each parallel
+task claims blocks of work from a shared counter until none are left, so the tasks that run first
+do most of the work and a task that starts late returns right away. Fewer threads than tasks costs
+only the extra task launches, and you can adjust the worker count with `b2World_SetWorkerCount()` at
+runtime.
+
+The rules:
+
+- Call each task function exactly once. Tasks in a batch may run concurrently on any threads.
+- Begin and continue may be called from any thread, but never while a task of the current batch is
+  running.
+- The world is locked until the step completes. Do not read or write it in between.
+- The tasks of the constraint solver wait on each other. They work with any number of threads,
+  even when run one after another on a single thread, but a solver task that has started must not
+  be suspended indefinitely.
+
+One task may be marked `b2Task::deferred`. This is the rebuild of the dynamic tree, which overlaps
+the narrow phase and the solver. You may leave it running across continue calls. A later batch
+lists it in `b2TaskBatch::joinTasks` and it must be complete before the continue that follows that
+batch. If you ignore the flag and run it with the rest of its batch, the step is still correct, it
+just loses the overlap.
+
+@anchor threading
+
+### Thread safety
 
 The multithreading design for Box2D is focused on [data
 parallelism](https://en.wikipedia.org/wiki/Data_parallelism). The idea is to use multiple cores to
@@ -158,16 +207,14 @@ data from a Box2D world while it is simulating. Box2D may move data structures t
 performance. So it is very likely that you will read garbage data.
 
 > [!warning]
-> Do not perform read or write operations on a Box2D world during `b2World_Step()`
-
-> [!warning]
-> Do not write to the Box2D world from multiple threads
+> Do not perform read or write operations on a Box2D world during `b2World_Step()`.
+> Do not write to the Box2D world from multiple threads.
 
 It *is safe* to do ray-casts, shape-casts, and overlap tests from multiple threads outside of
 `b2World_Step()`. Generally, any read-only operation is safe to do multithreaded outside of
 `b2World_Step()`. This can be very useful if you have multithreaded game logic.
 
-## Multithreading multiple worlds
+### Multiple worlds
 
 Some applications may wish to create multiple Box2D worlds and simulate them on different threads.
 This works fine because Box2D has very limited use of globals.
@@ -188,4 +235,3 @@ improve performance. On x64 CPUs it will use AVX2 if possible and otherwise fall
 decision is made at runtime using the [CPUID](https://en.wikipedia.org/wiki/CPUID) instruction. On
 ARM64 and Apple Silicon Box2D will use Neon instructions. You can completely disable SIMD using the
 preprocessor argument `BOX2D_DISABLE_SIMD`.
-

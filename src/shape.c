@@ -208,9 +208,10 @@ static b2Shape* b2CreateShapeInternal( b2World* world, b2Body* body, b2WorldTran
 
 static bool b2IsValidMaterial( const b2SurfaceMaterial* material )
 {
-	return b2IsValidFloat( material->friction ) && material->friction >= 0.0f && b2IsValidFloat( material->restitution ) &&
-		   material->restitution >= 0.0f && b2IsValidFloat( material->rollingResistance ) &&
-		   material->rollingResistance >= 0.0f && b2IsValidFloat( material->tangentSpeed );
+	return b2IsValidFloat( material->friction ) && material->friction >= 0.0f &&
+		   b2IsValidFloat( material->restitution ) && material->restitution >= 0.0f &&
+		   b2IsValidFloat( material->rollingResistance ) && material->rollingResistance >= 0.0f &&
+		   b2IsValidFloat( material->tangentSpeed );
 }
 
 static bool b2IsValidCircle( const b2Circle* circle )
@@ -220,8 +221,8 @@ static bool b2IsValidCircle( const b2Circle* circle )
 
 static bool b2IsValidCapsule( const b2Capsule* capsule )
 {
-	return b2IsValidVec2( capsule->center1 ) && b2IsValidVec2( capsule->center2 ) && b2IsValidFloat( capsule->radius ) &&
-		   capsule->radius >= 0.0f;
+	return b2IsValidVec2( capsule->center1 ) && b2IsValidVec2( capsule->center2 ) &&
+		   b2IsValidFloat( capsule->radius ) && capsule->radius >= 0.0f;
 }
 
 static bool b2IsValidSegment( const b2Segment* segment )
@@ -233,6 +234,28 @@ static bool b2IsValidChainSegment( const b2ChainSegment* chainSegment )
 {
 	return b2IsValidVec2( chainSegment->ghost1 ) && b2IsValidSegment( &chainSegment->segment ) &&
 		   b2IsValidVec2( chainSegment->ghost2 );
+}
+
+// Fix degenerate ghost vertices. They get converted to convex corners.
+static void b2FixGhostVertices( b2ChainSegment* chainSegment )
+{
+	b2Vec2 p1 = chainSegment->segment.point1;
+	b2Vec2 p2 = chainSegment->segment.point2;
+	float tolSqr = B2_LINEAR_SLOP * B2_LINEAR_SLOP;
+
+	// normal is computed twice in the worst case, but neither should happen normally.
+
+	if ( b2DistanceSquared( chainSegment->ghost1, p1 ) <= tolSqr )
+	{
+		b2Vec2 normal = b2RightPerp( b2Normalize( b2Sub( p2, p1 ) ) );
+		chainSegment->ghost1 = b2Sub( p1, normal );
+	}
+
+	if ( b2DistanceSquared( chainSegment->ghost2, p2 ) <= tolSqr )
+	{
+		b2Vec2 normal = b2RightPerp( b2Normalize( b2Sub( p2, p1 ) ) );
+		chainSegment->ghost2 = b2Sub( p2, normal );
+	}
 }
 
 static bool b2IsValidPolygon( const b2Polygon* polygon )
@@ -371,6 +394,7 @@ b2ShapeId b2CreateChainSegmentShape( b2BodyId bodyId, const b2ShapeDef* def, con
 	// No parent chain shape
 	b2ChainSegment local = *chainSegment;
 	local.chainId = B2_NULL_INDEX;
+	b2FixGhostVertices( &local );
 
 	b2ShapeId id = b2CreateShape( bodyId, def, &local, b2_chainSegmentShape );
 
@@ -591,7 +615,8 @@ b2ChainId b2CreateChain( b2BodyId bodyId, const b2ChainDef* def )
 			int materialIndex = materialCount == 1 ? 0 : i;
 			shapeDef.material = def->materials[materialIndex];
 
-			b2Shape* shape = b2CreateShapeInternal( world, body, transform, &shapeDef, &chainSegment, b2_chainSegmentShape );
+			b2Shape* shape =
+				b2CreateShapeInternal( world, body, transform, &shapeDef, &chainSegment, b2_chainSegmentShape );
 			chainShape->shapeIndices[i] = shape->id;
 		}
 	}
@@ -616,7 +641,8 @@ b2ChainId b2CreateChain( b2BodyId bodyId, const b2ChainDef* def )
 			int materialIndex = materialCount == 1 ? 0 : i;
 			shapeDef.material = def->materials[materialIndex];
 
-			b2Shape* shape = b2CreateShapeInternal( world, body, transform, &shapeDef, &chainSegment, b2_chainSegmentShape );
+			b2Shape* shape =
+				b2CreateShapeInternal( world, body, transform, &shapeDef, &chainSegment, b2_chainSegmentShape );
 			chainShape->shapeIndices[i] = shape->id;
 		}
 	}
@@ -1113,8 +1139,20 @@ b2PlaneResult b2CollideMover( const b2Capsule* mover, const b2Shape* shape, b2Tr
 			result = b2CollideMoverAndSegment( &localMover, &shape->segment );
 			break;
 		case b2_chainSegmentShape:
+		{
+			b2Vec2 centroid = b2Lerp( localMover.center1, localMover.center2, 0.5f );
+			b2Vec2 edge = b2Sub( shape->chainSegment.segment.point2, shape->chainSegment.segment.point1 );
+			b2Vec2 r = b2Sub( centroid, shape->chainSegment.segment.point1 );
+
+			// Skip backside collision.
+			if ( b2Cross( r, edge ) < 0.0f )
+			{
+				return result;
+			}
+
 			result = b2CollideMoverAndSegment( &localMover, &shape->chainSegment.segment );
-			break;
+		}
+		break;
 		default:
 			return result;
 	}
@@ -1128,7 +1166,8 @@ b2PlaneResult b2CollideMover( const b2Capsule* mover, const b2Shape* shape, b2Tr
 	return result;
 }
 
-void b2CreateShapeProxy( b2World* world, b2Shape* shape, b2BodyType type, b2WorldTransform transform, bool forcePairCreation )
+void b2CreateShapeProxy( b2World* world, b2Shape* shape, b2BodyType type, b2WorldTransform transform,
+						 bool forcePairCreation )
 {
 	B2_ASSERT( shape->proxyKey == B2_NULL_INDEX );
 
@@ -1136,8 +1175,8 @@ void b2CreateShapeProxy( b2World* world, b2Shape* shape, b2BodyType type, b2Worl
 	b2UpdateShapeAABBs( shape, fatAABB, transform, type );
 
 	// Create proxies in the broad-phase.
-	shape->proxyKey = b2BroadPhase_CreateProxy( &world->broadPhase, type, *fatAABB, shape->filter.categoryBits, shape->id,
-												forcePairCreation );
+	shape->proxyKey = b2BroadPhase_CreateProxy( &world->broadPhase, type, *fatAABB, shape->filter.categoryBits,
+												shape->id, forcePairCreation );
 	B2_ASSERT( B2_PROXY_TYPE( shape->proxyKey ) < b2_bodyTypeCount );
 }
 
@@ -1299,6 +1338,26 @@ float b2Shape_GetDensity( b2ShapeId shapeId )
 	return shape->density;
 }
 
+static void b2InvalidateContactRecycling( b2World* world, b2Shape* shape )
+{
+	b2Body* body = b2Array_Get( world->bodies, shape->bodyId );
+	int edgeKey = body->headContactKey;
+	while ( edgeKey != B2_NULL_INDEX )
+	{
+		int contactId = edgeKey >> 1;
+		int edgeIndex = edgeKey & 1;
+
+		b2Contact* contact = b2Array_Get( world->contacts, contactId );
+		if ( contact->shapeIdA == shape->id || contact->shapeIdB == shape->id )
+		{
+			b2ContactSim* contactSim = b2GetContactSim( world, contact );
+			contactSim->simFlags &= ~b2_simRelativeTransformValid;
+		}
+
+		edgeKey = contact->edges[edgeIndex].nextKey;
+	}
+}
+
 void b2Shape_SetFriction( b2ShapeId shapeId, float friction )
 {
 	B2_CHECK_INPUT( b2IsValidFloat( friction ) && friction >= 0.0f );
@@ -1314,6 +1373,7 @@ void b2Shape_SetFriction( b2ShapeId shapeId, float friction )
 
 	b2Shape* shape = b2GetShape( world, shapeId );
 	shape->material.friction = friction;
+	b2InvalidateContactRecycling( world, shape );
 }
 
 float b2Shape_GetFriction( b2ShapeId shapeId )
@@ -1338,6 +1398,7 @@ void b2Shape_SetRestitution( b2ShapeId shapeId, float restitution )
 
 	b2Shape* shape = b2GetShape( world, shapeId );
 	shape->material.restitution = restitution;
+	b2InvalidateContactRecycling( world, shape );
 }
 
 float b2Shape_GetRestitution( b2ShapeId shapeId )
@@ -1360,6 +1421,7 @@ void b2Shape_SetUserMaterial( b2ShapeId shapeId, uint64_t material )
 
 	b2Shape* shape = b2GetShape( world, shapeId );
 	shape->material.userMaterialId = material;
+	b2InvalidateContactRecycling( world, shape );
 }
 
 uint64_t b2Shape_GetUserMaterial( b2ShapeId shapeId )
@@ -1384,6 +1446,7 @@ void b2Shape_SetSurfaceMaterial( b2ShapeId shapeId, const b2SurfaceMaterial* sur
 	B2_REC( world, ShapeSetSurfaceMaterial, shapeId, *surfaceMaterial );
 	b2Shape* shape = b2GetShape( world, shapeId );
 	shape->material = *surfaceMaterial;
+	b2InvalidateContactRecycling( world, shape );
 }
 
 b2Filter b2Shape_GetFilter( b2ShapeId shapeId )
@@ -1427,8 +1490,8 @@ static void b2ResetProxy( b2World* world, b2Shape* shape, bool destroyProxy )
 			b2BroadPhase_DestroyProxy( &world->broadPhase, shape->proxyKey );
 
 			bool forcePairCreation = true;
-			shape->proxyKey = b2BroadPhase_CreateProxy( &world->broadPhase, proxyType, *fatAABB, shape->filter.categoryBits,
-														shapeId, forcePairCreation );
+			shape->proxyKey = b2BroadPhase_CreateProxy( &world->broadPhase, proxyType, *fatAABB,
+														shape->filter.categoryBits, shapeId, forcePairCreation );
 		}
 		else
 		{
@@ -1525,7 +1588,66 @@ void b2Shape_EnablePreSolveEvents( b2ShapeId shapeId, bool flag )
 	B2_REC( world, ShapeEnablePreSolveEvents, shapeId, flag );
 
 	b2Shape* shape = b2GetShape( world, shapeId );
+	if ( shape->enablePreSolveEvents == flag )
+	{
+		return;
+	}
+
 	shape->enablePreSolveEvents = flag;
+
+	// Refresh the cached flags on contacts.
+	b2Body* body = b2Array_Get( world->bodies, shape->bodyId );
+	int contactKey = body->headContactKey;
+	while ( contactKey != B2_NULL_INDEX )
+	{
+		int contactId = contactKey >> 1;
+		int edgeIndex = contactKey & 1;
+
+		b2Contact* contact = b2Array_Get( world->contacts, contactId );
+
+		if ( contact->shapeIdA == shape->id || contact->shapeIdB == shape->id )
+		{
+			b2Shape* shapeA = b2Array_Get( world->shapes, contact->shapeIdA );
+			b2Shape* shapeB = b2Array_Get( world->shapes, contact->shapeIdB );
+			b2Body* bodyA = b2Array_Get( world->bodies, shapeA->bodyId );
+			b2Body* bodyB = b2Array_Get( world->bodies, shapeB->bodyId );
+
+			bool recycle = ( bodyA->flags & b2_bodyEnableContactRecycling ) != 0 &&
+						   ( bodyB->flags & b2_bodyEnableContactRecycling ) != 0 &&
+						   shapeA->enablePreSolveEvents == false && shapeB->enablePreSolveEvents == false;
+
+			if ( recycle )
+			{
+				contact->flags |= b2_contactRecycleFlag;
+			}
+			else
+			{
+				contact->flags &= ~b2_contactRecycleFlag;
+			}
+
+			b2ContactSim* contactSim = b2GetContactSim( world, contact );
+
+			if ( recycle )
+			{
+				contactSim->simFlags |= b2_contactRecycleFlag;
+			}
+			else
+			{
+				contactSim->simFlags &= ~b2_contactRecycleFlag;
+			}
+
+			if ( shapeA->enablePreSolveEvents || shapeB->enablePreSolveEvents )
+			{
+				contactSim->simFlags |= b2_simEnablePreSolveEvents;
+			}
+			else
+			{
+				contactSim->simFlags &= ~b2_simEnablePreSolveEvents;
+			}
+		}
+
+		contactKey = contact->edges[edgeIndex].nextKey;
+	}
 }
 
 bool b2Shape_ArePreSolveEventsEnabled( b2ShapeId shapeId )
@@ -1547,6 +1669,7 @@ void b2Shape_EnableHitEvents( b2ShapeId shapeId, bool flag )
 
 	b2Shape* shape = b2GetShape( world, shapeId );
 	shape->enableHitEvents = flag;
+	b2InvalidateContactRecycling( world, shape );
 }
 
 bool b2Shape_AreHitEventsEnabled( b2ShapeId shapeId )
@@ -1618,6 +1741,7 @@ void b2Shape_SetCircle( b2ShapeId shapeId, const b2Circle* circle )
 	b2Shape* shape = b2GetShape( world, shapeId );
 	shape->circle = *circle;
 	shape->type = b2_circleShape;
+	shape->localCentroid = b2GetShapeCentroid( shape );
 	shape->aabbMargin = b2ComputeShapeMargin( shape );
 
 	bool destroyProxy = true;
@@ -1645,6 +1769,7 @@ void b2Shape_SetCapsule( b2ShapeId shapeId, const b2Capsule* capsule )
 	b2Shape* shape = b2GetShape( world, shapeId );
 	shape->capsule = *capsule;
 	shape->type = b2_capsuleShape;
+	shape->localCentroid = b2GetShapeCentroid( shape );
 	shape->aabbMargin = b2ComputeShapeMargin( shape );
 
 	bool destroyProxy = true;
@@ -1666,6 +1791,7 @@ void b2Shape_SetSegment( b2ShapeId shapeId, const b2Segment* segment )
 	b2Shape* shape = b2GetShape( world, shapeId );
 	shape->segment = *segment;
 	shape->type = b2_segmentShape;
+	shape->localCentroid = b2GetShapeCentroid( shape );
 	shape->aabbMargin = b2ComputeShapeMargin( shape );
 
 	bool destroyProxy = true;
@@ -1687,6 +1813,7 @@ void b2Shape_SetPolygon( b2ShapeId shapeId, const b2Polygon* polygon )
 	b2Shape* shape = b2GetShape( world, shapeId );
 	shape->polygon = *polygon;
 	shape->type = b2_polygonShape;
+	shape->localCentroid = b2GetShapeCentroid( shape );
 	shape->aabbMargin = b2ComputeShapeMargin( shape );
 
 	bool destroyProxy = true;
@@ -1722,7 +1849,9 @@ void b2Shape_SetChainSegment( b2ShapeId shapeId, const b2ChainSegment* chainSegm
 
 	shape->chainSegment = *chainSegment;
 	shape->chainSegment.chainId = B2_NULL_INDEX;
+	b2FixGhostVertices( &shape->chainSegment );
 	shape->type = b2_chainSegmentShape;
+	shape->localCentroid = b2GetShapeCentroid( shape );
 	shape->aabbMargin = b2ComputeShapeMargin( shape );
 
 	bool destroyProxy = true;
@@ -1798,7 +1927,8 @@ int b2Shape_GetContactData( b2ShapeId shapeId, b2ContactData* contactData, int c
 			b2Shape* shapeA = world->shapes.data + contact->shapeIdA;
 			b2Shape* shapeB = world->shapes.data + contact->shapeIdB;
 
-			contactData[index].contactId = (b2ContactId){ contact->contactId + 1, shapeId.world0, 0, contact->generation };
+			contactData[index].contactId =
+				(b2ContactId){ contact->contactId + 1, shapeId.world0, 0, contact->generation };
 			contactData[index].shapeIdA = (b2ShapeId){ shapeA->id + 1, shapeId.world0, shapeA->generation };
 			contactData[index].shapeIdB = (b2ShapeId){ shapeB->id + 1, shapeId.world0, shapeB->generation };
 
@@ -1929,7 +2059,9 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 	B2_CHECK_INPUT( b2IsValidFloat( lift ) );
 
 	b2World* world = b2GetWorld( shapeId.world0 );
-	if ( world == NULL )
+
+	// Don't apply a force if there is a zero time step. This may delay the force for one time step.
+	if ( world == NULL || world->inv_dt == 0.0f )
 	{
 		return;
 	}
@@ -1946,7 +2078,7 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 
 	b2Body* body = b2Array_Get( world->bodies, shape->bodyId );
 
-	if ( body->type != b2_dynamicBody )
+	if ( body->type != b2_dynamicBody || body->setIndex == b2_disabledSet )
 	{
 		return;
 	}
@@ -1956,8 +2088,6 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 		return;
 	}
 
-	b2BodySim* sim = b2GetBodySim( world, body );
-
 	if ( body->setIndex != b2_awakeSet )
 	{
 		// Must wake for state to exist
@@ -1966,6 +2096,7 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 
 	B2_ASSERT( body->setIndex == b2_awakeSet );
 
+	b2BodySim* sim = b2GetBodySim( world, body );
 	b2BodyState* state = b2GetBodyState( world, body );
 	b2WorldTransform transform = sim->transform;
 
@@ -1975,6 +2106,13 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 	// In 2D I'm assuming unit depth
 	float airDensity = 1.2250f / ( volumeUnits );
 
+	b2Vec2 centroid = shape->localCentroid;
+	b2Vec2 lever = b2RotateVector( transform.q, b2Sub( centroid, sim->localCenter ) );
+	b2Vec2 shapeVelocity = b2Add( state->linearVelocity, b2CrossSV( state->angularVelocity, lever ) );
+	b2Vec2 relativeVelocity = b2MulSub( wind, drag, shapeVelocity );
+	float speed;
+	b2Vec2 direction = b2GetLengthAndNormalize( &speed, relativeVelocity );
+
 	b2Vec2 force = { 0 };
 	float torque = 0.0f;
 
@@ -1983,12 +2121,6 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 		case b2_circleShape:
 		{
 			float radius = shape->circle.radius;
-			b2Vec2 centroid = shape->localCentroid;
-			b2Vec2 lever = b2RotateVector( transform.q, b2Sub( centroid, sim->localCenter ) );
-			b2Vec2 shapeVelocity = b2Add( state->linearVelocity, b2CrossSV( state->angularVelocity, lever ) );
-			b2Vec2 relativeVelocity = b2MulSub( wind, drag, shapeVelocity );
-			float speed;
-			b2Vec2 direction = b2GetLengthAndNormalize( &speed, relativeVelocity );
 			float projectedArea = 2.0f * radius;
 			force = b2MulSV( 0.5f * airDensity * projectedArea * speed * speed, direction );
 			torque = b2Cross( lever, force );
@@ -1997,13 +2129,6 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 
 		case b2_capsuleShape:
 		{
-			b2Vec2 centroid = shape->localCentroid;
-			b2Vec2 lever = b2RotateVector( transform.q, b2Sub( centroid, sim->localCenter ) );
-			b2Vec2 shapeVelocity = b2Add( state->linearVelocity, b2CrossSV( state->angularVelocity, lever ) );
-			b2Vec2 relativeVelocity = b2MulSub( wind, drag, shapeVelocity );
-			float speed;
-			b2Vec2 direction = b2GetLengthAndNormalize( &speed, relativeVelocity );
-
 			b2Vec2 d = b2Sub( shape->capsule.center2, shape->capsule.center1 );
 			d = b2RotateVector( transform.q, d );
 
@@ -2027,13 +2152,6 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 
 		case b2_polygonShape:
 		{
-			b2Vec2 centroid = shape->localCentroid;
-			b2Vec2 lever = b2RotateVector( transform.q, b2Sub( centroid, sim->localCenter ) );
-			b2Vec2 shapeVelocity = b2Add( state->linearVelocity, b2CrossSV( state->angularVelocity, lever ) );
-			b2Vec2 relativeVelocity = b2MulSub( wind, drag, shapeVelocity );
-			float speed;
-			b2Vec2 direction = b2GetLengthAndNormalize( &speed, relativeVelocity );
-
 			// polygon radius is ignored for simplicity
 			int count = shape->polygon.count;
 			b2Vec2* vertices = shape->polygon.vertices;
@@ -2074,6 +2192,426 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 		default:
 			break;
 	}
+
+	// Clamp wind for stability. Don't let it stop the velocity in one step.
+	if ( drag > 0.0f && speed > 0.0f )
+	{
+		float k = sim->invMass + sim->invInertia * b2LengthSquared( lever );
+		float push = drag * k * b2Dot( force, direction );
+		float limit = speed * world->inv_dt;
+		if ( push > limit )
+		{
+			float scale = limit / push;
+			force = b2MulSV( scale, force );
+			torque *= scale;
+		}
+	}
+
+	sim->force = b2Add( sim->force, force );
+	sim->torque += torque;
+}
+
+#define B2_BUOYANCY_ARC_COUNT 16
+#define B2_BUOYANCY_MAX_POINTS 64
+
+// Rotations by k * pi / 16
+static const b2Rot b2_arcRotations[B2_BUOYANCY_ARC_COUNT + 1] = {
+	{ 1.000000000f, 0.000000000f },	 { 0.980785280f, 0.195090322f },  { 0.923879533f, 0.382683432f },
+	{ 0.831469612f, 0.555570233f },	 { 0.707106781f, 0.707106781f },  { 0.555570233f, 0.831469612f },
+	{ 0.382683432f, 0.923879533f },	 { 0.195090322f, 0.980785280f },  { 0.000000000f, 1.000000000f },
+	{ -0.195090322f, 0.980785280f }, { -0.382683432f, 0.923879533f }, { -0.555570233f, 0.831469612f },
+	{ -0.707106781f, 0.707106781f }, { -0.831469612f, 0.555570233f }, { -0.923879533f, 0.382683432f },
+	{ -0.980785280f, 0.195090322f }, { -1.000000000f, 0.000000000f },
+};
+
+// Approximate a rounded shape as a polygon.
+static int b2MakeRoundedOutline( b2Vec2* points, const b2Vec2* vertices, const b2Vec2* normals, int count,
+								 float radius )
+{
+	// Sine of a quarter step, drops a direction that nearly lands on the end normal
+	const float minSine = 0.049067674f;
+
+	int pointCount = 0;
+	for ( int i = 0; i < count; ++i )
+	{
+		b2Vec2 v = vertices[i];
+		b2Vec2 n1 = normals[i == 0 ? count - 1 : i - 1];
+		b2Vec2 n2 = normals[i];
+
+		points[pointCount++] = b2MulAdd( v, radius, n1 );
+
+		for ( int k = 1; k < B2_BUOYANCY_ARC_COUNT; ++k )
+		{
+			b2Vec2 n = b2RotateVector( b2_arcRotations[k], n1 );
+			if ( b2Cross( n, n2 ) <= minSine )
+			{
+				break;
+			}
+
+			points[pointCount++] = b2MulAdd( v, radius, n );
+		}
+
+		points[pointCount++] = b2MulAdd( v, radius, n2 );
+		B2_ASSERT( pointCount <= B2_BUOYANCY_MAX_POINTS );
+	}
+
+	return pointCount;
+}
+
+static b2MassData b2ComputeOutlineMass( const b2Vec2* points, int count );
+
+// Clip a polygon against a plane and compute the mass properties of the portion below the surface.
+static b2MassData b2ComputeSubmergedPolygon( const b2Vec2* points, int count, b2Plane plane )
+{
+	b2Vec2 clipped[B2_BUOYANCY_MAX_POINTS + 1];
+	int clippedCount = 0;
+
+	// One clip edge of Sutherland-Hodgman
+	// https://en.wikipedia.org/wiki/Sutherland%E2%80%93Hodgman_algorithm
+	b2Vec2 p1 = points[count - 1];
+	float s1 = b2PlaneSeparation( plane, p1 );
+	for ( int i = 0; i < count; ++i )
+	{
+		b2Vec2 p2 = points[i];
+		float s2 = b2PlaneSeparation( plane, p2 );
+
+		if ( ( s1 < 0.0f ) != ( s2 < 0.0f ) )
+		{
+			float fraction = s1 / ( s1 - s2 );
+			clipped[clippedCount++] = b2Lerp( p1, p2, fraction );
+		}
+
+		if ( s2 < 0.0f )
+		{
+			clipped[clippedCount++] = p2;
+		}
+
+		p1 = p2;
+		s1 = s2;
+	}
+
+	if ( clippedCount < 3 )
+	{
+		return (b2MassData){ 0 };
+	}
+
+	return b2ComputeOutlineMass( clipped, clippedCount );
+}
+
+// Area, centroid, and rotational inertia about the centroid of a convex polygon. Area is returned as mass.
+static b2MassData b2ComputeOutlineMass( const b2Vec2* points, int count )
+{
+	b2MassData massData = { 0 };
+
+	// Triangle fan about the first vertex. Relative coordinates keep precision.
+	// https://en.wikipedia.org/wiki/Centroid#Of_a_polygon
+	// https://en.wikipedia.org/wiki/Second_moment_of_area#Any_polygon
+	// Polar inertia is Ix + Iy
+	// https://en.wikipedia.org/wiki/Perpendicular_axis_theorem
+	b2Vec2 origin = points[0];
+	float area = 0.0f;
+	b2Vec2 center = b2Vec2_zero;
+	float inertia = 0.0f;
+
+	for ( int i = 1; i < count - 1; ++i )
+	{
+		b2Vec2 e1 = b2Sub( points[i], origin );
+		b2Vec2 e2 = b2Sub( points[i + 1], origin );
+		float d = b2Cross( e1, e2 );
+		float triangleArea = 0.5f * d;
+		area += triangleArea;
+		center = b2MulAdd( center, triangleArea / 3.0f, b2Add( e1, e2 ) );
+
+		float intx2 = e1.x * e1.x + e2.x * e1.x + e2.x * e2.x;
+		float inty2 = e1.y * e1.y + e2.y * e1.y + e2.y * e2.y;
+		inertia += ( 0.25f / 3.0f ) * d * ( intx2 + inty2 );
+	}
+
+	if ( area <= 0.0f )
+	{
+		return massData;
+	}
+
+	// Shift inertia from the fan origin to the centroid
+	// https://en.wikipedia.org/wiki/Parallel_axis_theorem
+	center = b2MulSV( 1.0f / area, center );
+	massData.mass = area;
+	massData.center = b2Add( origin, center );
+	massData.rotationalInertia = b2MaxFloat( 0.0f, inertia - area * b2Dot( center, center ) );
+	return massData;
+}
+
+static b2MassData b2ComputeSubmergedCircle( const b2Circle* circle, b2Plane plane )
+{
+	float radius = circle->radius;
+	float separation = b2PlaneSeparation( plane, circle->center );
+
+	b2MassData massData = { 0 };
+	if ( separation >= radius || radius <= 0.0f )
+	{
+		return massData;
+	}
+
+	float rr = radius * radius;
+	if ( separation <= -radius )
+	{
+		massData.mass = B2_PI * rr;
+		massData.center = circle->center;
+		massData.rotationalInertia = 0.5f * rr * massData.mass;
+		return massData;
+	}
+
+	// Circular segment below the surface, half angle measured from the downward normal
+	// https://en.wikipedia.org/wiki/Circular_segment
+	float cosine = separation / radius;
+	float sine = sqrtf( b2MaxFloat( 0.0f, 1.0f - cosine * cosine ) );
+	float halfAngle = b2Atan2( sine, cosine );
+
+	float area = rr * ( halfAngle - sine * cosine );
+	if ( area <= 0.0f )
+	{
+		return massData;
+	}
+
+	// https://en.wikipedia.org/wiki/List_of_centroids
+	float centerDistance = ( 2.0f / 3.0f ) * rr * radius * sine * sine * sine / area;
+
+	// Polar inertia about the circle center is the sector minus the triangle, then shifted to the centroid.
+	// The sector is Ix + Iy from the list. The triangle uses the polygon formula with one vertex at the center.
+	// https://en.wikipedia.org/wiki/List_of_second_moments_of_area
+	// https://en.wikipedia.org/wiki/Parallel_axis_theorem
+	float sectorInertia = 0.5f * halfAngle * rr * rr;
+	float triangleArea = rr * sine * cosine;
+	float triangleInertia = ( triangleArea / 6.0f ) * ( 2.0f * rr + rr * ( cosine * cosine - sine * sine ) );
+	float inertia = sectorInertia - triangleInertia - area * centerDistance * centerDistance;
+
+	massData.mass = area;
+	massData.center = b2MulSub( circle->center, centerDistance, plane.normal );
+	massData.rotationalInertia = b2MaxFloat( 0.0f, inertia );
+	return massData;
+}
+
+static b2MassData b2ComputeSubmergedCapsule( const b2Capsule* capsule, b2Plane plane )
+{
+	float radius = capsule->radius;
+	float s1 = b2PlaneSeparation( plane, capsule->center1 );
+	float s2 = b2PlaneSeparation( plane, capsule->center2 );
+
+	if ( b2MinFloat( s1, s2 ) >= radius )
+	{
+		return (b2MassData){ 0 };
+	}
+
+	float length;
+	b2Vec2 axis = b2GetLengthAndNormalize( &length, b2Sub( capsule->center2, capsule->center1 ) );
+	if ( length == 0.0f )
+	{
+		axis = (b2Vec2){ 1.0f, 0.0f };
+	}
+
+	float halfLength = 0.5f * length;
+	b2Vec2 center = b2Lerp( capsule->center1, capsule->center2, 0.5f );
+
+	if ( b2MaxFloat( s1, s2 ) <= -radius )
+	{
+		// The tessellated capsule is a rectangle plus two halves of a regular 32-gon,
+		// so full submersion has a closed form that matches the clipped outline.
+		const float halfGonArea = 1.560722576f;
+		const float halfGonCentroid = 0.423048766f;
+		const float halfGonInertia = 0.775363147f;
+
+		float rr = radius * radius;
+		float rectangleArea = 4.0f * halfLength * radius;
+		float rectangleInertia = rectangleArea * ( 4.0f * halfLength * halfLength + 4.0f * rr ) / 12.0f;
+
+		float halfArea = halfGonArea * rr;
+		float halfInertia = halfGonInertia * rr * rr +
+							halfArea * ( halfLength * halfLength + 2.0f * halfLength * halfGonCentroid * radius );
+
+		b2MassData massData;
+		massData.mass = rectangleArea + 2.0f * halfArea;
+		massData.center = center;
+		massData.rotationalInertia = rectangleInertia + 2.0f * halfInertia;
+		return massData;
+	}
+
+	// Outline in the capsule frame from the static table.
+	b2Rot q = { axis.x, axis.y };
+	b2Plane capsulePlane = {
+		.normal = b2InvRotateVector( q, plane.normal ),
+		.offset = plane.offset - b2Dot( plane.normal, center ),
+	};
+
+	b2Vec2 points[2 * ( B2_BUOYANCY_ARC_COUNT + 1 )];
+	for ( int k = 0; k <= B2_BUOYANCY_ARC_COUNT; ++k )
+	{
+		b2Rot d = b2_arcRotations[k];
+		points[k] = (b2Vec2){ halfLength + radius * d.s, -radius * d.c };
+		points[B2_BUOYANCY_ARC_COUNT + 1 + k] = (b2Vec2){ -halfLength - radius * d.s, radius * d.c };
+	}
+
+	b2MassData massData = b2ComputeSubmergedPolygon( points, 2 * ( B2_BUOYANCY_ARC_COUNT + 1 ), capsulePlane );
+	massData.center = b2Add( center, b2RotateVector( q, massData.center ) );
+	return massData;
+}
+
+static b2MassData b2ComputeSubmergedRoundedPolygon( const b2Polygon* polygon, b2Plane plane )
+{
+	int count = polygon->count;
+	const b2Vec2* vertices = polygon->vertices;
+
+	float minSeparation = b2PlaneSeparation( plane, vertices[0] );
+	float maxSeparation = minSeparation;
+	for ( int i = 1; i < count; ++i )
+	{
+		float separation = b2PlaneSeparation( plane, vertices[i] );
+		minSeparation = b2MinFloat( minSeparation, separation );
+		maxSeparation = b2MaxFloat( maxSeparation, separation );
+	}
+
+	float radius = polygon->radius;
+	if ( minSeparation >= radius )
+	{
+		return (b2MassData){ 0 };
+	}
+
+	if ( radius == 0.0f )
+	{
+		if ( maxSeparation <= 0.0f )
+		{
+			return b2ComputeOutlineMass( vertices, count );
+		}
+
+		return b2ComputeSubmergedPolygon( vertices, count, plane );
+	}
+
+	b2Vec2 points[B2_BUOYANCY_MAX_POINTS];
+	int pointCount = b2MakeRoundedOutline( points, vertices, polygon->normals, count, radius );
+
+	if ( maxSeparation <= -radius )
+	{
+		return b2ComputeOutlineMass( points, pointCount );
+	}
+
+	return b2ComputeSubmergedPolygon( points, pointCount, plane );
+}
+
+void b2Shape_ApplyBuoyancy( b2ShapeId shapeId, b2Vec2 waterNormal, b2Pos waterPosition, float density,
+							b2Vec2 waterVelocity, float linearDrag, float angularDrag, bool wake )
+{
+	B2_CHECK_INPUT( b2IsValidVec2( waterNormal ) && b2IsNormalized( waterNormal ) );
+	B2_CHECK_INPUT( b2IsValidPos( waterPosition ) );
+	B2_CHECK_INPUT( b2IsValidFloat( density ) && density >= 0.0f );
+	B2_CHECK_INPUT( b2IsValidVec2( waterVelocity ) );
+	B2_CHECK_INPUT( b2IsValidFloat( linearDrag ) && linearDrag >= 0.0f );
+	B2_CHECK_INPUT( b2IsValidFloat( angularDrag ) && angularDrag >= 0.0f );
+
+	b2World* world = b2GetWorld( shapeId.world0 );
+
+	// Don't apply a force if there is a zero time step. This may delay the force for one time step.
+	if ( world == NULL || world->inv_dt == 0.0f )
+	{
+		return;
+	}
+
+	B2_REC( world, ShapeApplyBuoyancy, shapeId, waterNormal, waterPosition, density, waterVelocity, linearDrag,
+			angularDrag, wake );
+
+	b2Shape* shape = b2GetShape( world, shapeId );
+
+	b2ShapeType shapeType = shape->type;
+	if ( shapeType != b2_circleShape && shapeType != b2_capsuleShape && shapeType != b2_polygonShape )
+	{
+		return;
+	}
+
+	b2Body* body = b2Array_Get( world->bodies, shape->bodyId );
+
+	if ( body->type != b2_dynamicBody || body->setIndex == b2_disabledSet )
+	{
+		return;
+	}
+
+	if ( body->setIndex >= b2_firstSleepingSet && wake == false )
+	{
+		return;
+	}
+
+	b2WorldTransform transform = b2GetBodyTransformQuick( world, body );
+
+	b2Plane localPlane = {
+		.normal = b2InvRotateVector( transform.q, waterNormal ),
+		.offset = b2Dot( waterNormal, b2SubPos( waterPosition, transform.p ) ),
+	};
+
+	b2MassData submerged;
+	switch ( shapeType )
+	{
+		case b2_circleShape:
+			submerged = b2ComputeSubmergedCircle( &shape->circle, localPlane );
+			break;
+
+		case b2_capsuleShape:
+			submerged = b2ComputeSubmergedCapsule( &shape->capsule, localPlane );
+			break;
+
+		default:
+			submerged = b2ComputeSubmergedRoundedPolygon( &shape->polygon, localPlane );
+			break;
+	}
+
+	if ( submerged.mass <= 0.0f )
+	{
+		return;
+	}
+
+	if ( body->setIndex != b2_awakeSet )
+	{
+		b2WakeBody( world, body );
+	}
+
+	B2_ASSERT( body->setIndex == b2_awakeSet );
+
+	b2BodySim* sim = b2GetBodySim( world, body );
+	b2BodyState* state = b2GetBodyState( world, body );
+
+	float displacedMass = density * submerged.mass;
+	b2Vec2 lever = b2RotateVector( transform.q, b2Sub( submerged.center, sim->localCenter ) );
+
+	// Weight of the displaced fluid acting at the center of buoyancy, the centroid of the submerged area
+	// https://en.wikipedia.org/wiki/Archimedes%27_principle
+	// https://en.wikipedia.org/wiki/Buoyancy
+	b2Vec2 buoyancyForce = b2MulSV( -displacedMass, world->gravity );
+
+	// Linear drag scaled by displaced mass.
+	// https://en.wikipedia.org/wiki/Drag_(physics)#Low_Reynolds_numbers:_Stokes'_drag
+	b2Vec2 pointVelocity = b2Add( state->linearVelocity, b2CrossSV( state->angularVelocity, lever ) );
+	float linearDragCoefficient = linearDrag * displacedMass;
+	float angularDragCoefficient = angularDrag * density * submerged.rotationalInertia;
+
+	// Clamp the drag for stability. It should not bring velocity to zero in one step.
+	{
+		float leverSquared = b2LengthSquared( lever );
+		float k = sim->invMass + sim->invInertia * leverSquared;
+		if ( k > 0.0f )
+		{
+			linearDragCoefficient = b2MinFloat( linearDragCoefficient, world->inv_dt / k );
+		}
+
+		if ( sim->invInertia > 0.0f )
+		{
+			float maxAngular = world->inv_dt / sim->invInertia - linearDragCoefficient * leverSquared;
+			angularDragCoefficient = b2MinFloat( angularDragCoefficient, b2MaxFloat( 0.0f, maxAngular ) );
+		}
+	}
+
+	b2Vec2 dragForce = b2MulSV( linearDragCoefficient, b2Sub( waterVelocity, pointVelocity ) );
+
+	b2Vec2 force = b2Add( buoyancyForce, dragForce );
+	float torque = b2Cross( lever, force );
+
+	// Heuristic rotational damping using the inertia of the displaced fluid.
+	torque -= angularDragCoefficient * state->angularVelocity;
 
 	sim->force = b2Add( sim->force, force );
 	sim->torque += torque;

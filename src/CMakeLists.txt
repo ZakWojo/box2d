@@ -12,6 +12,7 @@ set(BOX2D_SOURCE_FILES
 	body.h
 	broad_phase.c
 	broad_phase.h
+	chain_builder.c
 	constraint_graph.c
 	constraint_graph.h
 	contact_solver.c
@@ -38,16 +39,16 @@ set(BOX2D_SOURCE_FILES
 	joint.h
 	manifold.c
 	math_functions.c
+	motion_lock_joint.c
 	motor_joint.c
 	mover_joint.c
 	mover.c
-	parallel_for.c
-	parallel_for.h
 	physics_world.c
 	physics_world.h
 	platform.h
 	pogo_joint.c
 	prismatic_joint.c
+	qsort.h
 	recording_ops.inl
 	recording.c
 	recording.h
@@ -70,8 +71,11 @@ set(BOX2D_SOURCE_FILES
 	solver.h
 	table.c
 	table.h
+	task.c
+	task.h
 	timer.c
 	types.c
+	verstable.h
 	weld_joint.c
 	wheel_joint.c
 )
@@ -190,6 +194,9 @@ if (MSVC)
 elseif (MINGW)
 	message(STATUS "Box2D on MinGW")
 	target_compile_options(box2d PRIVATE -Wmissing-prototypes -Wall -Wextra -pedantic -Wno-unused-value)
+	if (NOT BOX2D_DISABLE_SIMD AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
+		set_source_files_properties(contact_solver_w8.c PROPERTIES COMPILE_OPTIONS "-Wa,-muse-unaligned-vector-move")
+	endif()
 elseif (APPLE)
 	message(STATUS "Box2D on Apple")
 	target_compile_options(box2d PRIVATE -Wmissing-prototypes -Wall -Wextra -pedantic -Wno-unused-value)
